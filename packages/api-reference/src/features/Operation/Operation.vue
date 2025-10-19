@@ -42,11 +42,32 @@ const store = useWorkspace()
  *
  * This is what we want to use in the future.
  */
-const operation = computed(() =>
-  isWebhook
+const operation = computed(() => {
+  const baseOperation = isWebhook
     ? document?.webhooks?.[path]?.[method]
-    : document?.paths?.[path]?.[method],
-)
+    : document?.paths?.[path]?.[method]
+
+  if (!baseOperation) {
+    return undefined
+  }
+
+  // Merge path-level parameters with operation-level parameters
+  // Path-level parameters are defined in paths[path].parameters and apply to all operations
+  const pathLevelParameters = isWebhook
+    ? document?.webhooks?.[path]?.parameters
+    : document?.paths?.[path]?.parameters
+
+  // Combine path-level and operation-level parameters
+  const allParameters = [
+    ...(pathLevelParameters ?? []),
+    ...(baseOperation.parameters ?? []),
+  ]
+
+  return {
+    ...baseOperation,
+    parameters: allParameters.length > 0 ? allParameters : undefined,
+  }
+})
 
 /**
  * Handle the selection of discriminator in the request body (anyOf, oneOf…)
